@@ -21,8 +21,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 The MIT License above covers the Odin package and build script in this
-repository. The bundled Zstandard 1.6.0 source (src/zstd.c) and static libraries
-(lib/) are distributed under the BSD License below.
+repository. The bundled Zstandard 1.6.0 static libraries (lib/) are
+distributed under the BSD License below.
 
 ---
 
