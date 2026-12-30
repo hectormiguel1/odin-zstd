@@ -144,6 +144,7 @@ round_trip :: proc(t: ^testing.T) {
 	testing.expect(t, cerr == .Output_Too_Small && derr == .Output_Too_Small)
 	small := [dynamic]u8{u8(0xaa)}
 	testing.expect(t, decompress(&small, CLI_HELLO, Frame_Options{}, 16) == .Output_Too_Small && len(small) == 1)
+	testing.expect(t, compress(&small, part1, DEFAULT_LEVEL, Frame_Options{window_log = 99}) == .Parameter_Out_Of_Bound && len(small) == 1)
 	testing.expect(t, decompress(&small, CLI_HELLO, Frame_Options{}, -1) == .Parameter_Out_Of_Bound)
 	delete(small)
 	_, nerr1 := compress_to_slice(nil, packed[:8], part1)

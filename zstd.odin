@@ -87,17 +87,17 @@ compress_to_slice :: proc(e: ^Encoder, output, input: []u8, level := DEFAULT_LEV
 	if .No_Size in frame.flags do check_code(zstd_cctx_set_parameter(ctx, .Content_Size_Flag, 0)) or_return
 	if .No_Magic in frame.flags do check_code(zstd_cctx_set_parameter(ctx, .Format, c.int(Format.Magicless))) or_return
 	window_log := frame.window_log
-	if len(frame.prefix) > 0 {
-		check_code(zstd_cctx_set_parameter(ctx, .Enable_Long_Distance_Matching, 1)) or_return
-		if window_log == 0 {
-			total := uint(len(frame.prefix)) + uint(len(input))
-			max_log := 31
-			if size_of(uintptr) != 8 do max_log = 30
-			window_log = clamp(bits.len_uint(max(total, 1) - 1), 10, max_log)
-		}
-		check_code(zstd_cctx_ref_prefix(ctx, raw_data(frame.prefix), c.size_t(len(frame.prefix)))) or_return
+	if window_log == 0 && len(frame.prefix) > 0 {
+		total := uint(len(frame.prefix)) + uint(len(input))
+		max_log := 31
+		if size_of(uintptr) != 8 do max_log = 30
+		window_log = clamp(bits.len_uint(max(total, 1) - 1), 10, max_log)
 	}
 	if window_log != 0 do check_code(zstd_cctx_set_parameter(ctx, .Window_Log, c.int(window_log))) or_return
+	if len(frame.prefix) > 0 {
+		check_code(zstd_cctx_set_parameter(ctx, .Enable_Long_Distance_Matching, 1)) or_return
+		check_code(zstd_cctx_ref_prefix(ctx, raw_data(frame.prefix), c.size_t(len(frame.prefix)))) or_return
+	}
 	dummy: u8
 	n := zstd_compress2(ctx, slice_ptr(output, &dummy), c.size_t(len(output)),
 		slice_ptr(input, &dummy), c.size_t(len(input)))

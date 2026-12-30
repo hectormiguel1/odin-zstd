@@ -15,7 +15,8 @@ darwin_ok="_memcpy _memmove _memset _bzero ___bzero _memset_pattern16"
 windows_ok="memcpy memmove memset __chkstk"
 defined_ok="ZSTD_decompressBound ZSTD_findFrameCompressedSize ZSTD_getFrameHeader ZSTD_createCCtx_advanced
   ZSTD_createDCtx_advanced ZSTD_CCtx_setParameter ZSTD_DCtx_setParameter ZSTD_CCtx_refPrefix ZSTD_DCtx_refPrefix
-  ZSTD_compress2 ZSTD_decompressDCtx ZSTD_compressBound ZSTD_isError ZSTD_getErrorCode"
+  ZSTD_compress2 ZSTD_decompressDCtx ZSTD_compressBound ZSTD_isError ZSTD_getErrorCode
+  ZSTD_freeCCtx ZSTD_freeDCtx ZSTD_CCtx_reset ZSTD_DCtx_reset"
 
 build() { # zig target, output file, allowed undefined symbols
   local target=$1 out=$2 ok=$3 extra=() obj defs s f
