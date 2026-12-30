@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.." && mkdir -p build
 scratch=$(mktemp -d "$PWD/build/obj.XXXXXX")
 trap 'rm -rf "$scratch"' EXIT
 zig_lib=$(zig env | sed -n 's/.*\.lib_dir = "\(.*\)",/\1/p')
-flags=(-O3 -DNDEBUG -g0 -fvisibility=hidden -fPIE -DZSTDLIB_VISIBLE= -DZSTDLIB_HIDDEN= -DZSTDERRORLIB_VISIBLE= -DZSTDERRORLIB_HIDDEN=
+flags=(-O3 -DNDEBUG -g0 -fvisibility=hidden -fPIC -DZSTDLIB_VISIBLE= -DZSTDLIB_HIDDEN= -DZSTDERRORLIB_VISIBLE= -DZSTDERRORLIB_HIDDEN=
   -DZSTD_DEPS_MALLOC "-DZSTD_malloc(s)=((void)(s),(void*)0)" "-DZSTD_calloc(n,s)=((void)(n),(void)(s),(void*)0)" "-DZSTD_free(p)=((void)(p))")
 
 # Allowed undefined symbols. Mach-O adds "_". ___bzero is bzero on x86_64 macOS.
