@@ -3,12 +3,13 @@
 Static Odin bindings for official `facebook/zstd` `v1.6.0` (commit
 `916e8e70b33317d469a41ee837e47317807815c8`).
 
-This package compresses and decompresses whole buffers in memory. It builds
-`src/zstd.c` with `ZSTD_malloc`, `ZSTD_calloc`, and `ZSTD_free` disabled, so
-zstd never calls libc `malloc`. All working memory comes from the caller's Odin
-allocator. The prebuilt libraries live in `lib/`, so downstream builds do not
-need a C compiler. Their symbols stay hidden to avoid clashes with a system
-`libzstd` in the same process.
+This package compresses and decompresses whole buffers in memory. `lib/` is
+built from pinned upstream `facebook/zstd` `v1.6.0` with `ZSTD_malloc`,
+`ZSTD_calloc`, and `ZSTD_free` disabled, so zstd never calls libc `malloc`.
+All working memory comes from the caller's Odin allocator. The prebuilt
+libraries live in `lib/`, so downstream builds do not need a C compiler.
+Their symbols stay hidden to avoid clashes with a system `libzstd` in the
+same process.
 
 ## Example
 
@@ -79,8 +80,9 @@ main :: proc() {
 | `darwin_arm64` | `lib/darwin_arm64/libzstd.a` | `aarch64-macos` |
 | `darwin_amd64` | `lib/darwin_amd64/libzstd.a` | `x86_64-macos` |
 
-Rebuild all five archives with `bash src/build.sh` (requires `zig` and
-`llvm-nm`).
+Rebuild all five archives with `bash src/build.sh`. It fetches that pinned
+commit into scratch and rebuilds all five archives (requires `git`,
+`python3`, `zig`, `llvm-nm`).
 
 ## Compatibility and scope
 
@@ -94,4 +96,4 @@ a time.
 ## License
 
 MIT for the Odin package and build script. BSD 3-Clause for bundled Zstandard
-1.6.0 (`src/zstd.c` and `lib/`). See [LICENSE](LICENSE).
+1.6.0 (`lib/`). See [LICENSE](LICENSE).

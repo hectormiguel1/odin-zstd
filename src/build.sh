@@ -1,13 +1,23 @@
 #!/usr/bin/env bash
-# Builds the static libraries in lib/ from src/zstd.c with zig cc and zig ar.
+# Builds the static libraries in lib/ from pinned upstream facebook/zstd v1.6.0.
 set -euo pipefail
+url=https://github.com/facebook/zstd.git
+tag=v1.6.0
+commit=916e8e70b33317d469a41ee837e47317807815c8
 
 cd "$(dirname "$0")/.." && mkdir -p build
 scratch=$(mktemp -d "$PWD/build/obj.XXXXXX")
 trap 'rm -rf "$scratch"' EXIT
+git clone --depth 1 --branch "$tag" "$url" "$scratch/upstream"
+test "$(git -C "$scratch/upstream" rev-parse 'HEAD^{commit}')" = "$commit"
+grep -v -e 'dictBuilder/' -e '^#define ZSTD_MULTITHREAD$' \
+  "$scratch/upstream/build/single_file_libs/zstd-in.c" >"$scratch/zstd-in.c" # no dict training or threads
+python3 "$scratch/upstream/build/single_file_libs/combine.py" -r "$scratch/upstream/lib" \
+  -x legacy/zstd_legacy.h -o "$scratch/zstd.c" "$scratch/zstd-in.c"
 zig_lib=$(zig env | sed -n 's/.*\.lib_dir = "\(.*\)",/\1/p')
 flags=(-O3 -DNDEBUG -g0 -fvisibility=hidden -fPIC -DZSTDLIB_VISIBLE= -DZSTDLIB_HIDDEN= -DZSTDERRORLIB_VISIBLE= -DZSTDERRORLIB_HIDDEN=
   -DZSTD_DEPS_MALLOC "-DZSTD_malloc(s)=((void)(s),(void*)0)" "-DZSTD_calloc(n,s)=((void)(n),(void)(s),(void*)0)" "-DZSTD_free(p)=((void)(p))")
+arflags=rcs; zig ar --help 2>&1 | grep -q '\[D\]' && arflags=rcsD
 
 # Allowed undefined symbols. Mach-O adds "_". ___bzero is bzero on x86_64 macOS.
 linux_ok="memcpy memmove memset"
@@ -28,10 +38,10 @@ build() { # zig target, output file, allowed undefined symbols
       -Xclang -object-file-name=zstd.obj)
   fi
   obj="$scratch/$(basename "$out").o"
-  zig cc -target "$target" "${flags[@]}" "${extra[@]}" -c src/zstd.c -o "$obj"
+  zig cc -target "$target" "${flags[@]}" "${extra[@]}" -c "$scratch/zstd.c" -o "$obj"
   mkdir -p "$(dirname "$out")"
   rm -f "$out"
-  zig ar rcs "$out" "$obj"
+  zig ar "$arflags" "$out" "$obj"
   # Mach-O prints bare names, ELF and COFF print "U name". Member headers end in ":".
   for s in $(llvm-nm -u "$out" | awk 'NF && $NF !~ /:$/ { print $NF }'); do
     [[ " $ok " == *" $s "* ]] || { echo "unexpected undefined symbol in $out: $s" >&2; exit 1; }
