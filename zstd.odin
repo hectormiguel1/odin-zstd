@@ -48,7 +48,7 @@ Frame :: struct { size: int, content_size: i64, window_size: int, skippable: boo
 	if alloc.procedure == nil do alloc^ = context.allocator
 	box := new(Alloc_Box, alloc^)
 	if box == nil {
-		log.error("zstd: failed to allocate context state")
+		log.error("failed to allocate context state")
 		return nil, .Memory_Allocation
 	}
 	box^ = {alloc^, 1}
@@ -56,18 +56,18 @@ Frame :: struct { size: int, content_size: i64, window_size: int, skippable: boo
 	box.live -= 1
 	if box.live == 0 do free(box, alloc^)
 	if ctx == nil {
-		log.error("zstd: failed to create codec context")
+		log.error("failed to create codec context")
 		return nil, .Memory_Allocation
 	}
 	slot^ = ctx
-	log.debug("zstd: created codec context")
+	log.debug("created codec context")
 	return ctx, .None
 }
 @(private = "file") check_code :: proc(res: c.size_t, operation: string, location := #caller_location) -> Error {
 	if zstd_is_error(res) != 0 {
 		err := zstd_get_error_code(res)
 		level := log.Level.Warning if err == .Output_Too_Small else log.Level.Error
-		log.logf(level, "zstd: %s failed (%v)", operation, err, location=location)
+		log.logf(level, "%s failed (%v)", operation, err, location=location)
 		return err
 	}
 	return .None
@@ -80,24 +80,24 @@ encoder_destroy :: proc(e: ^Encoder) {
 	if e != nil && e.ctx != nil {
 		_ = zstd_free_cctx(e.ctx)
 		e.ctx = nil
-		log.debug("zstd: destroyed encoder context")
+		log.debug("destroyed encoder context")
 	}
 }
 decoder_destroy :: proc(d: ^Decoder) {
 	if d != nil && d.ctx != nil {
 		_ = zstd_free_dctx(d.ctx)
 		d.ctx = nil
-		log.debug("zstd: destroyed decoder context")
+		log.debug("destroyed decoder context")
 	}
 }
 compress_bound :: proc(length: int) -> int {
 	if length < 0 {
-		log.warnf("zstd: negative compression input size %d", length)
+		log.warnf("negative compression input size %d", length)
 		return -1
 	}
 	res := zstd_compress_bound(c.size_t(length))
 	if zstd_is_error(res) != 0 || res > c.size_t(max(int)) {
-		log.warnf("zstd: no usable compression bound for %d input bytes", length)
+		log.warnf("no usable compression bound for %d input bytes", length)
 		return -1
 	}
 	return int(res)
@@ -105,7 +105,7 @@ compress_bound :: proc(length: int) -> int {
 compress_to_slice :: proc(e: ^Encoder, output, input: []u8, level := DEFAULT_LEVEL,
 	frame := Frame_Options{}) -> (written: int, err: Error) {
 	if e == nil {
-		log.warn("zstd: compression requires an encoder")
+		log.warn("compression requires an encoder")
 		return 0, .Output_Buffer_Null
 	}
 	ctx := ensure_ctx(&e.ctx, &e.allocator, zstd_create_cctx) or_return
@@ -135,19 +135,19 @@ compress_to_slice :: proc(e: ^Encoder, output, input: []u8, level := DEFAULT_LEV
 		check_code(zstd_cctx_ref_prefix(ctx, raw_data(frame.prefix), c.size_t(len(frame.prefix))),
 			"setting encoder prefix") or_return
 	}
-	log.debugf("zstd: compressing %d bytes into a %d-byte buffer (level=%d, flags=%v, window_log=%d, prefix_bytes=%d)",
+	log.debugf("compressing %d bytes into a %d-byte buffer (level=%d, flags=%v, window_log=%d, prefix_bytes=%d)",
 		len(input), len(output), level, frame.flags, window_log, len(frame.prefix))
 	dummy: u8
 	n := zstd_compress2(ctx, slice_ptr(output, &dummy), c.size_t(len(output)),
 		slice_ptr(input, &dummy), c.size_t(len(input)))
 	check_code(n, "compressing input") or_return
-	log.infof("zstd: compressed %d bytes to %d bytes", len(input), n)
+	log.infof("compressed %d bytes to %d bytes", len(input), n)
 	return int(n), .None
 }
 decompress_to_slice :: proc(d: ^Decoder, output, input: []u8,
 	frame := Frame_Options{}) -> (written: int, err: Error) {
 	if d == nil {
-		log.warn("zstd: decompression requires a decoder")
+		log.warn("decompression requires a decoder")
 		return 0, .Output_Buffer_Null
 	}
 	ctx := ensure_ctx(&d.ctx, &d.allocator, zstd_create_dctx) or_return
@@ -159,19 +159,19 @@ decompress_to_slice :: proc(d: ^Decoder, output, input: []u8,
 		check_code(zstd_dctx_ref_prefix(ctx, raw_data(frame.prefix), c.size_t(len(frame.prefix))),
 			"setting decoder prefix") or_return
 	}
-	log.debugf("zstd: decompressing %d bytes into a %d-byte buffer (flags=%v, prefix_bytes=%d)",
+	log.debugf("decompressing %d bytes into a %d-byte buffer (flags=%v, prefix_bytes=%d)",
 		len(input), len(output), frame.flags, len(frame.prefix))
 	dummy: u8
 	n := zstd_decompress_dctx(ctx, slice_ptr(output, &dummy), c.size_t(len(output)),
 		slice_ptr(input, &dummy), c.size_t(len(input)))
 	check_code(n, "decompressing input") or_return
-	log.infof("zstd: decompressed %d bytes to %d bytes", len(input), n)
+	log.infof("decompressed %d bytes to %d bytes", len(input), n)
 	return int(n), .None
 }
 compress_to_dynamic :: proc(output: ^[dynamic]u8, input: []u8, level := DEFAULT_LEVEL,
 	frame := Frame_Options{}, allocator := context.allocator) -> Error {
 	if output == nil {
-		log.warn("zstd: compression requires an output buffer")
+		log.warn("compression requires an output buffer")
 		return .Output_Buffer_Null
 	}
 	bound := compress_bound(len(input))
@@ -179,11 +179,11 @@ compress_to_dynamic :: proc(output: ^[dynamic]u8, input: []u8, level := DEFAULT_
 	if output.allocator.procedure == nil do output.allocator = allocator
 	start := len(output)
 	if bound > max(int) - start {
-		log.warnf("zstd: compression bound %d overflows output length %d", bound, start)
+		log.warnf("compression bound %d overflows output length %d", bound, start)
 		return .Output_Too_Small
 	}
 	if non_zero_resize(output, start + bound) != .None {
-		log.errorf("zstd: failed to resize compression output to %d bytes", start + bound)
+		log.errorf("failed to resize compression output to %d bytes", start + bound)
 		return .Memory_Allocation
 	}
 	enc := Encoder{allocator = allocator}
@@ -197,15 +197,15 @@ compress :: proc{compress_to_slice, compress_to_dynamic}
 decompress_to_dynamic :: proc(output: ^[dynamic]u8, input: []u8, frame := Frame_Options{},
 	max_output_size := core_compress.COMPRESS_OUTPUT_ALLOCATE_MAX, allocator := context.allocator) -> Error {
 	if output == nil {
-		log.warn("zstd: decompression requires an output buffer")
+		log.warn("decompression requires an output buffer")
 		return .Output_Buffer_Null
 	}
 	if .No_Magic in frame.flags {
-		log.warn("zstd: dynamic decompression does not support magicless frames")
+		log.warn("dynamic decompression does not support magicless frames")
 		return .Parameter_Unsupported
 	}
 	if max_output_size < 0 {
-		log.warnf("zstd: negative decompression output limit %d", max_output_size)
+		log.warnf("negative decompression output limit %d", max_output_size)
 		return .Parameter_Out_Of_Bound
 	}
 	dummy: u8
@@ -214,23 +214,23 @@ decompress_to_dynamic :: proc(output: ^[dynamic]u8, input: []u8, frame := Frame_
 	if bound == CONTENTSIZE_ERROR {
 		err := check_code(zstd_find_frame_compressed_size(src, c.size_t(len(input))), "finding compressed frame size")
 		if err == .None {
-			log.errorf("zstd: invalid decompression bound for %d input bytes", len(input))
+			log.errorf("invalid decompression bound for %d input bytes", len(input))
 			return .Corruption_Detected
 		}
 		return err
 	}
 	if bound > c.ulonglong(max_output_size) {
-		log.warnf("zstd: decompression bound %d exceeds the %d-byte output limit", bound, max_output_size)
+		log.warnf("decompression bound %d exceeds the %d-byte output limit", bound, max_output_size)
 		return .Output_Too_Small
 	}
 	if output.allocator.procedure == nil do output.allocator = allocator
 	start := len(output)
 	if int(bound) > max(int) - start {
-		log.warnf("zstd: decompression bound %d overflows output length %d", bound, start)
+		log.warnf("decompression bound %d overflows output length %d", bound, start)
 		return .Output_Too_Small
 	}
 	if non_zero_resize(output, start + int(bound)) != .None {
-		log.errorf("zstd: failed to resize decompression output to %d bytes", start + int(bound))
+		log.errorf("failed to resize decompression output to %d bytes", start + int(bound))
 		return .Memory_Allocation
 	}
 	dec := Decoder{allocator = allocator}
@@ -243,14 +243,14 @@ decompress_to_dynamic :: proc(output: ^[dynamic]u8, input: []u8, frame := Frame_
 decompress :: proc{decompress_to_slice, decompress_to_dynamic}
 frame_info :: proc(input: []u8) -> (frame: Frame, err: Error) {
 	if len(input) == 0 {
-		log.warn("zstd: cannot inspect an empty frame buffer")
+		log.warn("cannot inspect an empty frame buffer")
 		return {}, .Input_Size_Wrong
 	}
 	hdr: Frame_Header
 	rc := zstd_get_frame_header(&hdr, raw_data(input), c.size_t(len(input)))
 	check_code(rc, "reading frame header") or_return
 	if rc > 0 {
-		log.warnf("zstd: incomplete frame header (%d bytes available, %d required)", len(input), rc)
+		log.warnf("incomplete frame header (%d bytes available, %d required)", len(input), rc)
 		return {}, .Input_Size_Wrong
 	}
 	sz := zstd_find_frame_compressed_size(raw_data(input), c.size_t(len(input)))
@@ -258,37 +258,37 @@ frame_info :: proc(input: []u8) -> (frame: Frame, err: Error) {
 	content := i64(-1)
 	if hdr.content_size != CONTENTSIZE_UNKNOWN {
 		if hdr.content_size > c.ulonglong(max(i64)) {
-			log.warnf("zstd: frame content size %d exceeds the supported range", hdr.content_size)
+			log.warnf("frame content size %d exceeds the supported range", hdr.content_size)
 			return {}, .Frame_Parameter_Unsupported
 		}
 		content = i64(hdr.content_size)
 	}
-	log.debugf("zstd: inspected %d-byte frame (content_size=%d, window_size=%d, skippable=%v)",
+	log.debugf("inspected %d-byte frame (content_size=%d, window_size=%d, skippable=%v)",
 		sz, content, hdr.window_size, hdr.frame_type == .Skippable)
 	return Frame{size = int(sz), content_size = content, window_size = int(hdr.window_size),
 		skippable = hdr.frame_type == .Skippable}, .None
 }
 append_skippable :: proc(output: ^[dynamic]u8, content: []u8) -> Error {
 	if output == nil {
-		log.warn("zstd: appending a skippable frame requires an output buffer")
+		log.warn("appending a skippable frame requires an output buffer")
 		return .Output_Buffer_Null
 	}
 	if len(content) > int(max(u32)) {
-		log.warnf("zstd: skippable frame payload of %d bytes exceeds the supported size", len(content))
+		log.warnf("skippable frame payload of %d bytes exceeds the supported size", len(content))
 		return .Input_Size_Wrong
 	}
 	start := len(output)
 	if len(content) > max(int) - 8 - start {
-		log.warnf("zstd: skippable frame with %d payload bytes overflows output length %d", len(content), start)
+		log.warnf("skippable frame with %d payload bytes overflows output length %d", len(content), start)
 		return .Output_Too_Small
 	}
 	if non_zero_resize(output, start + 8 + len(content)) != .None {
-		log.errorf("zstd: failed to resize skippable frame output to %d bytes", start + 8 + len(content))
+		log.errorf("failed to resize skippable frame output to %d bytes", start + 8 + len(content))
 		return .Memory_Allocation
 	}
 	header := transmute([8]u8)[2]u32le{SKIPPABLE_MAGIC, u32le(len(content))}
 	copy(output[start:], header[:])
 	copy(output[start + 8:], content)
-	log.infof("zstd: appended skippable frame with %d payload bytes", len(content))
+	log.infof("appended skippable frame with %d payload bytes", len(content))
 	return .None
 }
