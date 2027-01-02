@@ -1,0 +1,44 @@
+{
+  "bindings.odin": {
+    "mtime": 1798910682.242848,
+    "seen": 1798912158.6312683,
+    "ast_hash": "b8bf507bc1aa04dbe5e42ee6f6cd00da",
+    "semantic_hash": "b8bf507bc1aa04dbe5e42ee6f6cd00da"
+  },
+  "src/build.sh": {
+    "mtime": 1798910682.2626312,
+    "seen": 1798912158.6312892,
+    "ast_hash": "8f06d6a6839d7b27c29a89009e2f1449",
+    "semantic_hash": "8f06d6a6839d7b27c29a89009e2f1449"
+  },
+  "zstd.odin": {
+    "mtime": 1798910682.2626312,
+    "seen": 1798912158.631301,
+    "ast_hash": "933a7d198d851114257b1d0f58a4bdc2",
+    "semantic_hash": "933a7d198d851114257b1d0f58a4bdc2"
+  },
+  "zstd_test.odin": {
+    "mtime": 1798910682.2636313,
+    "seen": 1798912158.6313064,
+    "ast_hash": "e2c7bbd9759e993229b31dd8f61fdd0b",
+    "semantic_hash": "e2c7bbd9759e993229b31dd8f61fdd0b"
+  },
+  "README.md": {
+    "mtime": 1798910682.242848,
+    "seen": 1798912158.6313112,
+    "ast_hash": "5d60d3d131520b48a6b8b21eaa80c493",
+    "semantic_hash": "5d60d3d131520b48a6b8b21eaa80c493"
+  },
+  "odin-version.txt": {
+    "mtime": 1798910682.2626312,
+    "seen": 1798912158.6313145,
+    "ast_hash": "8050225479457c09bc59ce3834c96e4b",
+    "semantic_hash": "8050225479457c09bc59ce3834c96e4b"
+  },
+  "graphify-out/memory/query_20270102_172853_6aff9c03_how_does_dynamic_decompression_bound_output.md": {
+    "mtime": 1798910933.674843,
+    "seen": 1798912192.5842762,
+    "ast_hash": "82887b5c79b299e9cf86b9fcdb82050f",
+    "semantic_hash": ""
+  }
+}

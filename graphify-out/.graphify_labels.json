@@ -1,0 +1,10 @@
+{
+  "0": "C ABI bindings",
+  "1": "Core types and allocation",
+  "2": "Skippable frames and tests",
+  "3": "Docs and build",
+  "4": "Decompression and frame info",
+  "5": "Compression path",
+  "6": "Decompression path",
+  "7": "Compression bound"
+}
