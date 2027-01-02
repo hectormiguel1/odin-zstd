@@ -66,8 +66,7 @@ Frame :: struct { size: int, content_size: i64, window_size: int, skippable: boo
 @(private = "file") check_code :: proc(res: c.size_t, operation: string, location := #caller_location) -> Error {
 	if zstd_is_error(res) != 0 {
 		err := zstd_get_error_code(res)
-		level := log.Level.Warning if err == .Output_Too_Small else log.Level.Error
-		log.logf(level, "%s failed (%v)", operation, err, location=location)
+		log.warnf("%s failed (%v)", operation, err, location=location)
 		return err
 	}
 	return .None
@@ -141,7 +140,7 @@ compress_to_slice :: proc(e: ^Encoder, output, input: []u8, level := DEFAULT_LEV
 	n := zstd_compress2(ctx, slice_ptr(output, &dummy), c.size_t(len(output)),
 		slice_ptr(input, &dummy), c.size_t(len(input)))
 	check_code(n, "compressing input") or_return
-	log.infof("compressed %d bytes to %d bytes", len(input), n)
+	log.debugf("compressed %d bytes to %d bytes", len(input), n)
 	return int(n), .None
 }
 decompress_to_slice :: proc(d: ^Decoder, output, input: []u8,
@@ -165,7 +164,7 @@ decompress_to_slice :: proc(d: ^Decoder, output, input: []u8,
 	n := zstd_decompress_dctx(ctx, slice_ptr(output, &dummy), c.size_t(len(output)),
 		slice_ptr(input, &dummy), c.size_t(len(input)))
 	check_code(n, "decompressing input") or_return
-	log.infof("decompressed %d bytes to %d bytes", len(input), n)
+	log.debugf("decompressed %d bytes to %d bytes", len(input), n)
 	return int(n), .None
 }
 compress_to_dynamic :: proc(output: ^[dynamic]u8, input: []u8, level := DEFAULT_LEVEL,
@@ -289,6 +288,6 @@ append_skippable :: proc(output: ^[dynamic]u8, content: []u8) -> Error {
 	header := transmute([8]u8)[2]u32le{SKIPPABLE_MAGIC, u32le(len(content))}
 	copy(output[start:], header[:])
 	copy(output[start + 8:], content)
-	log.infof("appended skippable frame with %d payload bytes", len(content))
+	log.debugf("appended skippable frame with %d payload bytes", len(content))
 	return .None
 }
