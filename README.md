@@ -86,7 +86,8 @@ commit into scratch and rebuilds all five archives (requires `git`,
 
 ## Compatibility and scope
 
-`odin-version.txt` pins the checked compiler (`dev-2026-12-nightly:709b1cf`).
+`odin-version.txt` pins the checked compiler, Odin `dev-2026-12a`
+(`dev-2026-12-nightly:0cb00f8`).
 This package leaves out streaming APIs, dictionary training, internal zstd
 threads, and magicless dynamic decompression. `.No_Magic` works with
 `decompress_to_slice`; the dynamic overload returns `.Parameter_Unsupported`.
