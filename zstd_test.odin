@@ -1,3 +1,4 @@
+#+test
 #+feature dynamic-literals
 package zstd
 import "base:runtime"
